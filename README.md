@@ -49,4 +49,4 @@ Questions that work well: whose fridge, whose childhood photo, a very tight crop
 
 Scores, joined phones and selfies are kept in `data/`, so a restart does not lose the game. Delete that folder to erase them. The PIN only keeps out jokers: do not put this on the open internet.
 
-QR codes by [Segno](https://github.com/heuer/segno) (BSD licence, included in `vendor/segno`).
+MIT licence: use it, change it, share it. QR codes by [Segno](https://github.com/heuer/segno) (BSD licence, included in `vendor/segno`).
