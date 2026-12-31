@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Pyjama Quiz</title>
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font-family:ui-rounded,"SF Pro Rounded",system-ui,Roboto,sans-serif;background:linear-gradient(#1b1440,#3a2368);color:#fff;min-height:100vh;min-height:100dvh}
+#app{min-height:100vh;min-height:100dvh;padding:20px 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;max-width:560px;margin:auto}
+h1{font-size:28px;text-align:center}p{text-align:center;font-size:18px;line-height:1.4;color:#d9cff5}
+.names{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button,label.b{font:inherit;font-size:20px;font-weight:700;color:#fff;border:0;border-radius:16px;padding:16px 12px;background:#5b3fa8;text-align:center;display:block;touch-action:manipulation}
+button:active{transform:scale(.97)}button.t{opacity:.45}.big{background:#ffcf5c;color:#1b1440;font-size:24px;padding:24px}.dim{background:#ffffff1c;font-size:16px}
+.mid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;text-align:center}.huge{font-size:72px;line-height:1}
+.opts{flex:1;display:grid;gap:12px;grid-auto-rows:1fr}.opts button{font-size:22px;display:flex;align-items:center;gap:14px;text-align:left;padding:14px 18px}
+.who{display:flex;flex:none}.who>*{width:52px;height:52px;border-radius:50%;border:3px solid #fff;object-fit:cover;box-sizing:border-box;background:#5b3fa8;display:grid;place-items:center}.who>*+*{margin-left:-16px}
+.o0{background:#c9304a!important}.o1{background:#1f66c4!important}.o2{background:#a86400!important}.o3{background:#23803c!important}.o4{background:#0f757c!important}.o5{background:#a02d8a!important}
+.sh{font-size:28px;flex:none}.face{width:110px;height:110px;border-radius:50%;object-fit:cover;border:4px solid #ffcf5c;margin:auto;display:block}
+input[type=file]{display:none}
+body{transition:background .3s}body.good{background:#1f7a3c}body.bad{background:#7a2350}.in>*{animation:in .4s cubic-bezier(.34,1.56,.64,1) backwards}.in>*:nth-child(2){animation-delay:.07s}.in>*:nth-child(3){animation-delay:.14s}.in>*:nth-child(4){animation-delay:.21s}@keyframes in{from{transform:translateY(40px) scale(.85);opacity:0}}.wob{animation:wob .8s ease-in-out infinite alternate!important}@keyframes wob{from{transform:rotate(-9deg)}to{transform:rotate(9deg) scale(1.1)}}button:disabled{opacity:.35}.cue{color:#ffcf5c;font-size:16px}
+</style><div id="app"></div><input type="file" id="cam" accept="image/*" capture="user" onchange="photo(this.files[0]);this.value=''"><script>
+const $=document.getElementById('app'),SH=['▲','◆','●','■','★','✚'];let t=null,last='',s=null,busy=false,skipped=false,lockT=0,line='';const R=a=>a[Math.random()*a.length|0];
+try{t=localStorage.t||null;skipped=!!localStorage.skip}catch(e){}
+const keep=(k,v)=>{try{localStorage[k]=v}catch(e){}};
+const post=async(u,b)=>{const r=await fetch(u,{method:'POST',body:JSON.stringify(b)});return{ok:r.ok,...await r.json()}};
+async function join(name){let pin;if(name===s.hostname){pin=prompt('Host PIN');if(!pin)return}
+ let r=await post('/api/join',{name,pin});
+ if(r.error==='taken'){if(!confirm(name+' has already joined on another phone. Is this really you?'))return;r=await post('/api/join',{name,force:true})}
+ if(r.error)return alert(r.error);t=r.t;keep('t',t);last='';poll()}
+function photo(f){if(!f)return;const u=URL.createObjectURL(f),i=new Image;i.onload=()=>{const c=document.createElement('canvas'),n=Math.min(i.naturalWidth,i.naturalHeight);c.width=c.height=480;
+ c.getContext('2d').drawImage(i,(i.naturalWidth-n)/2,(i.naturalHeight-n)/2,n,n,0,0,480,480);c.toBlob(async b=>{await fetch('/api/photo?t='+t,{method:'POST',body:b});last='';poll()},'image/jpeg',.85)};i.onerror=()=>alert('That photo did not work, try another one');i.src=u}
+async function ans(c){if(busy)return;busy=true;document.querySelectorAll('.opts button').forEach((b,i)=>{if(i!==c)b.style.opacity=.3;else b.style.transform='scale(.92)'});navigator.vibrate?.(30);try{await post('/api/answer',{t,q:s.q,c});last='';await poll()}finally{busy=false}}
+async function ctl(act,ask){if(act==='next'&&Date.now()<lockT)return;if(ask&&!confirm(ask))return;await post('/api/ctl',{t,act,at:s.q+s.stage});last='';poll()}
+const pic=n=>s.faces[n]?`<img class="face" src="/face/${n}?${s.faces[n]}">`:'';
+const cam=l=>`<label class="b big" for="cam">${l}</label>`;
+function host(){const o=s.options?s.options.map((x,i)=>`<div style="padding:4px 0;${i===s.right?'color:#ffcf5c;font-weight:700':'color:#d9cff5'}">${SH[i]} ${x.t}</div>`).join(''):'';
+ const mk=(s.media||{}).kind,C={lobby:'Say it out loud: if a question is about you, play along with a poker face.',q:mk==='audio'||mk==='video'?'Let the clip finish first.':'Let everyone enjoy the photo first.',a:'Ends by itself when everyone has answered.',r:'Wait for the yellow stamp on the TV.',s:'Next one coming up.',end:''}[s.stage];const L={lobby:'Start the quiz',q:'Show answers, start timer',a:'Stop the timer now',r:'Next',s:'Next question',end:'Finished!'}[s.stage];
+ return `<h1>Host remote</h1><p>${s.stage==='lobby'?s.joined.length+' joined: '+(s.joined.join(', ')||'nobody yet'):s.stage==='end'?'That was the last question':'Question '+(s.q+1)+' of '+s.total+(s.stage==='a'?' · '+s.answered+' answered':'')}</p>
+ ${s.stage==='lobby'?(pic(s.hostname)+cam(s.faces[s.hostname]?'Retake selfie':'📸 Your selfie')):`<div>${s.text?'<b>'+s.text+'</b>':''}${o}</div>`}<div style="flex:1"></div>
+ <p class="cue">${C}</p>${(s.stage==='q'||s.stage==='a')&&mk&&mk!=='img'?`<button class="dim" onclick="ctl('replay')">🔁 Play the clip again</button>`:''}
+ ${s.stage!=='end'?`<button class="big" id="nx" style="padding:44px 12px" onclick="ctl('next')">${L}</button>`:''}
+ ${s.stage!=='lobby'?`<button class="dim" onclick="ctl('redo','Redo this question and delete its answers?')">Redo this question</button><button class="dim" onclick="ctl('restart','Back to the lobby and delete ALL scores?')">Restart the quiz</button>`:`<button class="dim" onclick="ctl('wipe','Remove all players and selfies?')">Remove all players (after testing)</button>`}`}
+function html(){if(!s.me)return `<h1>🌙 ${s.quiz}</h1><p>Who are you?</p><div class="names">${s.names.map(n=>`<button class="${s.joined.includes(n)?'t':''}" onclick="join('${n}')">${n}${n===s.hostname?' (host)':''}</button>`).join('')}</div>`;
+ if(s.host)return host();const m=x=>`<div class="mid in">${x}</div>`;
+ if(!s.faces[s.me]&&!skipped&&s.stage==='lobby')return m(`<h1>Hi ${s.me}!</h1><p>Take a selfie so everyone knows who you are. Silly faces welcome.</p>${cam('📸 Take a selfie')}<button class="dim" onclick="skipped=true;keep('skip',1);last='';draw()">Skip</button>`);
+ if(s.stage==='lobby')return m(`${pic(s.me)}<h1>You're in, ${s.me}!</h1><p>Watch the TV. We start soon.</p>${cam('Retake selfie')}`);
+ if(s.stage==='q')return m(`<div class="huge wob">${s.emoji}</div><h1>Look at the TV!</h1><p>Question ${s.q+1} of ${s.total}</p>`);
+ if(s.stage==='a')return s.mine===undefined?`<p>${s.text}</p><div class="opts in">${s.options.map((o,i)=>`<button class="o${i}" onclick="ans(${i})"><span class="sh">${SH[i]}</span>${o.who.length&&s.options.some(y=>y.who.some(n=>s.faces[n]))?`<span class="who">${o.who.map(n=>s.faces[n]?`<img src="/face/${n}?${s.faces[n]}">`:`<b>${n[0]}</b>`).join('')}</span>`:''}<span>${o.t}</span></button>`).join('')}</div>`:m(`<div class="huge wob">${SH[s.mine]}</div><h1>Locked in!</h1><p>${line}</p>`);
+ if(s.wait)return m(`<div class="huge wob">🥁</div><h1>Look at the TV...</h1>`);
+ if(s.stage==='s')return m(`<div class="huge wob">😴</div><h1>Who is awake?</h1><p>Scores are on the TV.</p>`);
+ const i=(s.scores||[]).findIndex(x=>x[0]===s.me),pl=i>=0?`<p>You're number ${i+1} with ${s.scores[i][1]} points</p>`:'';
+ if(s.stage==='end')return m(`<div class="huge">${['🥇','🥈','🥉'][i]||'🧦'}</div><h1>${i===0?'You won!':'Good night, '+s.me+'!'}</h1>${pl}`);
+ const ok=s.mine===s.right;return m(`<div class="huge">${s.mine===undefined?'😴':ok?'🎉':'🛏️'}</div><h1>${s.mine===undefined?'Did you fall asleep?':ok?'YES! +'+s.pts[s.me]:line}</h1>${pl}`)}
+function draw(){const k=JSON.stringify([s.stage,s.q,s.me,s.mine,s.me&&!s.host?0:s.joined,s.faces[s.me],s.host&&s.answered,skipped,s.wait]);if(k===last)return;last=k;const st=s.stage+s.q,ch=st!==was;was=st;const res=s.stage==='r'&&!s.wait&&!s.host&&s.me,ok=s.mine===s.right;
+ line=res?R(['Nope! Blame the pillow.','Nope! Nice try, sleepyhead.','Nope! Your sock was right.','Nope! But very stylish.']):R(['Poker face, please.','Bold choice.','Your pillow agrees.','No looking at other phones!']);
+ document.body.className=res?(ok?'good':'bad'):'';if(res)navigator.vibrate?.(ok?[60,60,60]:250);if(ch&&s.host)lockT=Date.now()+1200;
+ $.innerHTML=html();const n=document.getElementById('nx');if(n&&Date.now()<lockT){n.disabled=true;setTimeout(()=>n.disabled=false,lockT-Date.now())}}
+let was='';
+async function poll(){const k=t;try{const r=await fetch('/api/state?t='+(k||'')),n=await r.json();if(k!==t)return;s=n;if(!s.me)t=null;draw()}catch(e){}}
+(async function loop(){await poll();setTimeout(loop,700)})();document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
+</script></html>
